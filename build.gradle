@@ -1,78 +1,96 @@
-buildscript {
-    repositories {
-        maven {
-            url "https://repo1.maven.org/maven2" 
-        }
-
-        maven {
-            name = "forge"
-            url = "https://maven.minecraftforge.net/"
-        }
-        maven {
-            name = "sonatype"
-            url = "https://oss.sonatype.org/content/repositories/snapshots/"
-        }
-    }
-    dependencies {
-        classpath ('com.anatawa12.forge:ForgeGradle:1.2-1.1.+') {
-             changing = true
-        }
-    }
+plugins {
+    id 'java'
+    id 'java-library'
+    id 'idea'
+    id 'com.gtnewhorizons.retrofuturagradle' version '1.4.9'
 }
-
-apply plugin: 'forge'
-apply plugin: 'idea'
-
-
-sourceCompatibility = targetCompatibility = "1.8"
-compileJava { sourceCompatibility = targetCompatibility = "1.8" }
 
 version = mod_version
-group= "src.SCIntegrations" // http://maven.apache.org/guides/mini/guide-naming-conventions.html
-base.archivesName.set("SignalCraft-Integrations")
+group = "src.SCIntegrations"
 
-minecraft {
-    version = "1.7.10-10.13.4.1614-1.7.10"
-    runDir = "run"
+base {
+    archivesName.set("SignalCraft-Integrations")
 }
 
-tasks.withType(JavaCompile) {
-	options.encoding = 'UTF-8'
+java {
+    toolchain {
+        // The mod is compiled and run with Java 8; Gradle itself needs JDK 17+.
+        languageVersion.set(JavaLanguageVersion.of(8))
+    }
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+}
+
+minecraft {
+    mcVersion.set('1.12.2')
+
+    mcpMappingChannel.set('stable')
+    mcpMappingVersion.set('39')
+
+    // ./gradlew runClient -Psmoketest : SignalCraft's smoke test - places every block (this addon's included),
+    // saves screenshots of them and of this addon's editors to run/screenshots and quits
+    if (project.hasProperty('smoketest')) {
+        extraRunJvmArguments.add('-Dsignalcraft.smoketest=true')
+        extraRunJvmArguments.add('-Dsignalcraft.smoketest.guis=scintegrations:bundled_controller,scintegrations:bundled_advanced_controller,'
+                + 'scintegrations:bundled_receiver,scintegrations:bundled_universal_controller,scintegrations:bundled_crossing_controller,'
+                + 'scintegrations:digital_controller')
+    }
+
+    username.set(project.hasProperty('mcUsername') ? project.mcUsername.toString() : 'Developer')
 }
 
 repositories {
+    // SignalCraft itself: put its dev jar (SignalCraft-<version>-dev.jar from its build/libs) into lib/
     flatDir {
         dirs "lib"
     }
     maven {
-        url = "https://www.cursemaven.com"
+        name = "OpenComputers"
+        url = "https://maven.cil.li/"
+        content {
+            includeGroup "li.cil.oc"
+        }
+    }
+    maven {
+        name = "covers1624 (ProjectRed, CodeChickenLib, MrTJPCore, ForgeMultipart)"
+        url = "https://maven.covers1624.net/"
+        content {
+            includeGroup "mrtjp"
+            includeGroup "codechicken"
+        }
     }
 }
 
 dependencies {
-	// `implementation` will compile it and run with `runClient`/`runServer`
-    // `compileOnly will only compile but not load in dev testing (can still put in the instance mods directory though)
+    implementation "signalcraft:SignalCraft:${signalcraft_version}:dev"
 
-    // quality of life line to simplify importing jars for experimental testing
-    // compile fileTree(dir: 'libs', include: ['*.jar'])
-    implementation 'signalcraft:SignalCraft:1.7.10-1.1'
-
-    implementation 'mrtjp:ProjectRed-1.7.10-4.7.0pre12.95-dev'
-    implementation "li.cil.oc:OpenComputers-MC1.7.10-1.8.5+ad76e2a-dev"
-    implementation 'mrtjp:MrTJPCore-1.1.0.33-dev'
-    implementation 'codechicken:ForgeMultipart-1.7.2-dev'
+    // The integrated mods are optional for players, but are loaded in the dev client so they can be tested.
+    implementation(rfg.deobf("li.cil.oc:OpenComputers:MC1.12.2-1.7.5.221")) { transitive = false }
+    implementation(rfg.deobf("mrtjp:ProjectRed:1.12.2-4.9.3.118:Base")) { transitive = false }
+    // bundled cables (the transmission module) live in the "integration" jar
+    runtimeOnly(rfg.deobf("mrtjp:ProjectRed:1.12.2-4.9.3.118:integration")) { transitive = false }
+    runtimeOnly(rfg.deobf("mrtjp:MrTJPCore:1.12.2-2.1.4.43:universal")) { transitive = false }
+    runtimeOnly(rfg.deobf("codechicken:CodeChickenLib:1.12.2-3.2.3.358:universal")) { transitive = false }
+    runtimeOnly("codechicken:ChickenASM:1.12-1.0.2.9") { transitive = false }
+    runtimeOnly(rfg.deobf("codechicken:ForgeMultipart:1.12.2-2.6.2.83:universal")) { transitive = false }
 }
 
-runClient {
-    if( project.hasProperty('mcUsername') ) {
-        args "--username=${project.mcUsername}"
+processResources {
+    // ensure this task re-runs when the version changes
+    inputs.property "version", project.version
+
+    // replace ${version} in mcmod.info with the version from gradle.properties
+    filesMatching('mcmod.info') {
+        expand 'version': project.version, 'mcversion': '1.12.2'
     }
 }
 
-idea
-{
-	module
-	{
-		inheritOutputDirs = true
-	}
+idea {
+    module {
+        inheritOutputDirs = true
+        downloadJavadoc = true
+        downloadSources = true
+    }
 }

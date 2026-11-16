@@ -19,7 +19,7 @@ You can get it on [CurseForge](https://www.curseforge.com/minecraft/mc-mods/sign
 
 ## Requirements
 
-- Minecraft 1.7.10
+- Minecraft 1.12.2
 - Minecraft Forge
 - [SignalCraft](https://github.com/Petsox) (required)
 - ProjectRed and/or OpenComputers (optional, enables the respective integration)
@@ -45,7 +45,16 @@ Tento mod je doplněk (addon) pro [SignalCraft](https://github.com/Petsox), kter
 
 ## Požadavky
 
-- Minecraft 1.7.10
+- Minecraft 1.12.2
 - Minecraft Forge
 - [SignalCraft](https://github.com/Petsox) (povinné)
 - ProjectRed a/nebo OpenComputers (volitelné, zapíná příslušnou integraci)
+
+---
+
+## Building (1.12.2 branch)
+
+- Run Gradle with JDK 17 or newer (`JAVA_HOME`); the mod itself is compiled with a Java 8 toolchain.
+- Put SignalCraft's dev jar (`SignalCraft-<version>-dev.jar` from its `build/libs`, version set by `signalcraft_version` in `gradle.properties`) into `lib/`.
+- `./gradlew build` builds the mod; `./gradlew runClient` starts a client with ProjectRed and OpenComputers loaded.
+- `./gradlew runClient -Psmoketest` places every block in a flat world, saves screenshots of them and of the editors to `run/screenshots`, and quits.

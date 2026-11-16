@@ -1,16 +1,16 @@
 [
 {
-  "modid": "SCIntegrations",
+  "modid": "scintegrations",
   "name": "SignalCraft-Integrations",
   "description": "This is an addon for SignalCraft that adds support for other mods.",
-  "version": ${version},
-  "mcversion": "1.7.10",
+  "version": "${version}",
+  "mcversion": "${mcversion}",
   "url": "",
   "updateUrl": "",
   "authorList": ["Petsox", "tpeterka1"],
   "credits": "",
   "logoFile": "",
   "screenshots": [],
-  "dependencies": ["required-after:signalcraft@[1.7.10-1.0,)"]
+  "dependencies": ["signalcraft"]
 }
 ]

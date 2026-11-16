@@ -1,118 +1,90 @@
 package SCIntegrations.core;
 
-import SCIntegrations.oc.digitalController.BlockDigitalController;
-import SCIntegrations.oc.digitalController.ItemBlockDigitalController;
+import SCIntegrations.SCIntegrations;
 import SCIntegrations.oc.digitalController.TileDigitalController;
-import SCIntegrations.oc.digitalCrossController.BlockDigitalCrossingController;
-import SCIntegrations.oc.digitalCrossController.ItemBlockDigitalCrossingController;
 import SCIntegrations.oc.digitalCrossController.TileDigitalCrossingController;
-import SCIntegrations.oc.digitalUnivController.BlockDigitalUniversalController;
-import SCIntegrations.oc.digitalUnivController.ItemBlockDigitalUniversalController;
 import SCIntegrations.oc.digitalUnivController.TileDigitalUniversalController;
-import SCIntegrations.projred.bundledAdvController.BlockBundledAdvancedController;
-import SCIntegrations.projred.bundledAdvController.ItemBlockBundledAdvancedController;
 import SCIntegrations.projred.bundledAdvController.TileBundledAdvancedController;
-import SCIntegrations.projred.bundledController.BlockBundledController;
-import SCIntegrations.projred.bundledController.ItemBlockBundledController;
 import SCIntegrations.projred.bundledController.TileBundledController;
-import SCIntegrations.projred.bundledCrossController.BlockBundledCrossingController;
-import SCIntegrations.projred.bundledCrossController.ItemBlockBundledCrossingController;
 import SCIntegrations.projred.bundledCrossController.TileBundledCrossingController;
-import SCIntegrations.projred.bundledReceiver.BlockBundledReceiver;
-import SCIntegrations.projred.bundledReceiver.ItemBlockBundledReceiver;
 import SCIntegrations.projred.bundledReceiver.TileBundledReceiver;
-import SCIntegrations.projred.bundledUnivController.BlockBundledUniversalController;
-import SCIntegrations.projred.bundledUnivController.ItemBlockBundledUniversalController;
 import SCIntegrations.projred.bundledUnivController.TileBundledUniversalController;
-import cpw.mods.fml.common.registry.GameRegistry;
+import net.minecraft.block.Block;
+import net.minecraft.util.ResourceLocation;
+import signalcraft.entities.controllers.TileContReceBase;
 
-public class Integration {
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+import java.util.function.Supplier;
 
-    private static BlockBundledController bundledController;
-    private static BlockBundledUniversalController bundledUniversalController;
-    private static BlockBundledAdvancedController bundledAdvancedController;
-    private static BlockBundledCrossingController bundledCrossingController;
-    private static BlockBundledReceiver bundledReceiver;
-    private static BlockDigitalController digitalController;
-    private static BlockDigitalUniversalController digitalUniversalController;
-    private static BlockDigitalCrossingController digitalCrossingController;
+/**
+ * Every block this addon adds. All of them are a controller/receiver box that
+ * differs only in its tile entity, so one table replaces a Block and an
+ * ItemBlock class per entry.
+ */
+public enum Integration {
+    BUNDLED_CONTROLLER(Mods.PROJECT_RED, "BundledController", TileBundledController::new,
+            "bundledController", "bundledActivated", "LightRece", false),
+    BUNDLED_UNIVERSAL_CONTROLLER(Mods.PROJECT_RED, "BundledUniversalController", TileBundledUniversalController::new,
+            "bundledUnivController", "bundledActivated", "UniversalRece", false),
+    BUNDLED_ADVANCED_CONTROLLER(Mods.PROJECT_RED, "BundledAdvancedController", TileBundledAdvancedController::new,
+            "bundledAdvController", "bundledActivated", "LightRece", false),
+    BUNDLED_CROSSING_CONTROLLER(Mods.PROJECT_RED, "BundledCrossingController", TileBundledCrossingController::new,
+            "bundledCrossController", "bundledActivated", "CrossRece", false),
+    BUNDLED_RECEIVER(Mods.PROJECT_RED, "BundledReceiver", TileBundledReceiver::new,
+            "bundledReceiver", "outputsBundled", "LightRece", false),
+    DIGITAL_CONTROLLER(Mods.OPEN_COMPUTERS, "DigitalController", TileDigitalController::new,
+            "digitalController", "computerActivated", "UniversalRece", true),
+    DIGITAL_UNIVERSAL_CONTROLLER(Mods.OPEN_COMPUTERS, "DigitalUniversalController", TileDigitalUniversalController::new,
+            "digitalUnivController", "computerActivated", "UniversalRece", true),
+    DIGITAL_CROSSING_CONTROLLER(Mods.OPEN_COMPUTERS, "DigitalCrossingController", TileDigitalCrossingController::new,
+            "digitalCrossingController", "computerActivated", "CrossRece", false);
 
-    public static void registerIntegrations() {
+    public final Mods mod;
+    /** Translation key of the block ("tile.&lt;name&gt;.name"). */
+    public final String name;
+    public final Supplier<TileContReceBase> tileFactory;
+    /** Tooltip: "gui.item.&lt;useKey&gt;.use", "gui.item.&lt;activationKey&gt;" and the receiver block to pair with. */
+    public final String useKey;
+    public final String activationKey;
+    public final String pairWith;
+    /** Has no editor: using the wrench on it lists the paired receivers in chat instead. */
+    public final boolean listsReceiversOnUse;
 
-        if (Mods.isLoaded(Mods.ModsEnum.ProjectRed)){
-            //Bundled Controller
-            GameRegistry.registerTileEntity(TileBundledController.class, "BundledController");
-            bundledController = new BlockBundledController("BundledController");
-            GameRegistry.registerBlock(bundledController, ItemBlockBundledController.class, bundledController.getUnlocalizedName());
+    private Block block;
 
-            //Bundled Universal Controller
-            GameRegistry.registerTileEntity(TileBundledUniversalController.class, "BundledUniversalController");
-            bundledUniversalController = new BlockBundledUniversalController("BundledUniversalController");
-            GameRegistry.registerBlock(bundledUniversalController, ItemBlockBundledUniversalController.class, bundledUniversalController.getUnlocalizedName());
+    Integration(Mods mod, String name, Supplier<TileContReceBase> tileFactory, String useKey, String activationKey, String pairWith,
+                boolean listsReceiversOnUse) {
+        this.mod = mod;
+        this.name = name;
+        this.tileFactory = tileFactory;
+        this.useKey = useKey;
+        this.activationKey = activationKey;
+        this.pairWith = pairWith;
+        this.listsReceiversOnUse = listsReceiversOnUse;
+    }
 
-            //Bundled Advanced Controller
-            GameRegistry.registerTileEntity(TileBundledAdvancedController.class, "BundledAdvancedController");
-            bundledAdvancedController = new BlockBundledAdvancedController("BundledAdvancedController");
-            GameRegistry.registerBlock(bundledAdvancedController, ItemBlockBundledAdvancedController.class, bundledAdvancedController.getUnlocalizedName());
+    public ResourceLocation id() {
+        return new ResourceLocation(SCIntegrations.MOD_ID, this.name().toLowerCase(Locale.ROOT));
+    }
 
-            //Bundled Crossing Controller
-            GameRegistry.registerTileEntity(TileBundledCrossingController.class, "BundledCrossingController");
-            bundledCrossingController = new BlockBundledCrossingController("BundledCrossingController");
-            GameRegistry.registerBlock(bundledCrossingController, ItemBlockBundledCrossingController.class, bundledCrossingController.getUnlocalizedName());
-
-            //Bundled Receiver
-            GameRegistry.registerTileEntity(TileBundledReceiver.class, "BundledReceiver");
-            bundledReceiver = new BlockBundledReceiver("BundledReceiver");
-            GameRegistry.registerBlock(bundledReceiver, ItemBlockBundledReceiver.class, bundledReceiver.getUnlocalizedName());
+    /** The block, created on first use; only call for {@link #active()} entries. */
+    public Block block() {
+        if (this.block == null) {
+            this.block = new BlockIntegration(this).setRegistryName(this.id());
         }
+        return this.block;
+    }
 
-        if (Mods.isLoaded(Mods.ModsEnum.OpenComputers)) {
-            //Digital Controller
-            GameRegistry.registerTileEntity(TileDigitalController.class, "DigitalController");
-            digitalController = new BlockDigitalController("DigitalController");
-            GameRegistry.registerBlock(digitalController, ItemBlockDigitalController.class, digitalController.getUnlocalizedName());
-
-            //Digital Universal Controller
-            GameRegistry.registerTileEntity(TileDigitalUniversalController.class, "DigitalUniversalController");
-            digitalUniversalController = new BlockDigitalUniversalController("DigitalUniversalController");
-            GameRegistry.registerBlock(digitalUniversalController, ItemBlockDigitalUniversalController.class, digitalUniversalController.getUnlocalizedName());
-
-            //Digital Crossing Controller
-            GameRegistry.registerTileEntity(TileDigitalCrossingController.class, "DigitalCrossingController");
-            digitalCrossingController = new BlockDigitalCrossingController("DigitalCrossingController");
-            GameRegistry.registerBlock(digitalCrossingController, ItemBlockDigitalCrossingController.class, digitalCrossingController.getUnlocalizedName());
+    /** The entries whose mod is installed. */
+    public static List<Integration> active() {
+        final List<Integration> active = new ArrayList<>();
+        for (Integration entry : values()) {
+            if (entry.mod.isLoaded()) {
+                active.add(entry);
+            }
         }
-    }
-
-    public static BlockBundledController getBundledController() {
-        return bundledController;
-    }
-
-    public static BlockBundledUniversalController getBundledUniversalController() {
-        return bundledUniversalController;
-    }
-
-    public static BlockBundledAdvancedController getBundledAdvancedController() {
-        return bundledAdvancedController;
-    }
-
-    public static BlockBundledCrossingController getBundledCrossingController() {
-        return bundledCrossingController;
-    }
-
-    public static BlockBundledReceiver getBundledReceiver() {
-        return bundledReceiver;
-    }
-
-    public static BlockDigitalController getDigitalController() {
-        return digitalController;
-    }
-
-    public static BlockDigitalUniversalController getDigitalUniversalController() {
-        return digitalUniversalController;
-    }
-
-    public static BlockDigitalCrossingController getDigitalCrossingController() {
-        return digitalCrossingController;
+        return active;
     }
 }

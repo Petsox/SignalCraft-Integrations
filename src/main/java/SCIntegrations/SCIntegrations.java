@@ -1,30 +1,34 @@
 package SCIntegrations;
 
-import SCIntegrations.core.Integration;
-import SCIntegrations.core.Mods;
 import SCIntegrations.proxy.CommonProxy;
-import cpw.mods.fml.common.network.simpleimpl.*;
-import cpw.mods.fml.common.*;
-import cpw.mods.fml.common.network.*;
-import cpw.mods.fml.common.event.*;
 import net.minecraft.creativetab.CreativeTabs;
 import net.minecraft.init.Blocks;
-import net.minecraft.item.Item;
+import net.minecraft.item.ItemStack;
+import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.fml.common.SidedProxy;
+import net.minecraftforge.fml.common.event.FMLInitializationEvent;
+import net.minecraftforge.fml.common.event.FMLPreInitializationEvent;
 import signalcraft.SignalCraft;
 
-@Mod(modid = "SCIntegrations", name = "SignalCraft-Integrations", dependencies = "required-after:signalcraft@[1.7.10-1.0,)")
+@Mod(modid = SCIntegrations.MOD_ID, name = SCIntegrations.name, acceptedMinecraftVersions = "[1.12.2]",
+        dependencies = "required-after:signalcraft;after:projectred-core;after:opencomputers")
 public class SCIntegrations {
-    @Mod.Instance("SCIntegrations")
-    public static SCIntegrations instance;
     public static final String name = "SignalCraft-Integrations";
-    public static final String MOD_ID = "SCIntegrations";
+    public static final String MOD_ID = "scintegrations";
+
+    @Mod.Instance(MOD_ID)
+    public static SCIntegrations instance;
 
     @SidedProxy(clientSide = "SCIntegrations.proxy.ClientProxy", serverSide = "SCIntegrations.proxy.CommonProxy")
     public static CommonProxy proxy;
 
-    public static final String[] Devs = {"Petsox", "tpeterka1", "Breeko", "hajdam"};
-
-    public static CreativeTabs tabIntegrations;
+    /** Only shows up in the creative inventory when an integrated mod puts something into it. */
+    public static final CreativeTabs tabIntegrations = new CreativeTabs(SignalCraft.MOD_ID + "_integrations") {
+        @Override
+        public ItemStack createIcon() {
+            return new ItemStack(Blocks.WEB);
+        }
+    };
 
     @Mod.EventHandler
     public void preInit(final FMLPreInitializationEvent event) {
@@ -32,22 +36,7 @@ public class SCIntegrations {
     }
 
     @Mod.EventHandler
-    public void Init(final FMLInitializationEvent event) {
-        if (Mods.integrationCreativeTabNeeded()) {
-            tabIntegrations = new CreativeTabs(SignalCraft.MOD_ID + "_integrations") {
-                @Override
-                public Item getTabIconItem() {
-                    return Item.getItemFromBlock(Blocks.web);
-                }
-            };
-        }
-
-        Integration.registerIntegrations();
+    public void init(final FMLInitializationEvent event) {
         proxy.init(event);
-    }
-
-    @Mod.EventHandler
-    public void postInit(final FMLPostInitializationEvent event) {
-        proxy.postInit(event);
     }
 }

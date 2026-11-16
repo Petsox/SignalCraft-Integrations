@@ -2,7 +2,7 @@ package SCIntegrations.projred.bundledAdvController;
 
 import SCIntegrations.projred.GuiBundledRowScreen;
 import net.minecraft.client.resources.I18n;
-import net.minecraft.util.ChatComponentTranslation;
+import net.minecraft.util.text.TextComponentTranslation;
 import signalcraft.signalUtils.SignalState;
 import signalcraft.signalUtils.Utils;
 
@@ -79,7 +79,7 @@ public class GuiBundledAdvancedController extends GuiBundledRowScreen {
         thisTileE.setSignalStates(signalStates);
         thisTileE.setReceiverNames(receiverNames);
 
-        Utils.addChatMessage(this.mc.thePlayer, new ChatComponentTranslation("message.controllerUpdatedWithStatesAndNames"));
-        Utils.addChatMessage(this.mc.thePlayer, java.util.Arrays.toString(receiverNames));
+        Utils.sendMessage(this.mc.player, new TextComponentTranslation("message.controllerUpdatedWithStatesAndNames"));
+        Utils.sendMessage(this.mc.player, java.util.Arrays.toString(receiverNames));
     }
 }

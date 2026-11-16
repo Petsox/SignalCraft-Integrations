@@ -58,13 +58,13 @@ public abstract class GuiBundledRowScreen extends GuiScreen {
 
         int colorNameWidth = 0;
         for (Consts.GameColor color : Consts.GameColor.values()) {
-            colorNameWidth = Math.max(colorNameWidth, this.fontRendererObj.getStringWidth(I18n.format(color.getLangKey())));
+            colorNameWidth = Math.max(colorNameWidth, this.fontRenderer.getStringWidth(I18n.format(color.getLangKey())));
         }
 
         int[] labelWidths = new int[fieldCount];
         for (int f = 0; f < fieldCount; f++) {
             fieldLabels[f] = getFieldLabel(f);
-            labelWidths[f] = fieldLabels[f] != null ? this.fontRendererObj.getStringWidth(fieldLabels[f]) : 0;
+            labelWidths[f] = fieldLabels[f] != null ? this.fontRenderer.getStringWidth(fieldLabels[f]) : 0;
         }
 
         int rowWidth = SWATCH_SIZE + GAP + colorNameWidth + GAP * 2;
@@ -88,14 +88,14 @@ public abstract class GuiBundledRowScreen extends GuiScreen {
         this.buttonList.clear();
         this.buttonList.add(this.doneButton = new GuiButton(0, this.width / 2 - 110, firstRowY + ROWS * ROW_HEIGHT + 20, I18n.format("gui.done")));
 
-        controllerNameField = new GuiTextField(this.fontRendererObj, this.width / 2 - 40, this.height / 4 - 57, 80, 15);
+        controllerNameField = new GuiTextField(0, this.fontRenderer, this.width / 2 - 40, this.height / 4 - 57, 80, 15);
         controllerNameField.setText(thisTileE.getName());
 
         for (int row = 0; row < ROWS; row++) {
             int rowY = firstRowY + row * ROW_HEIGHT;
             int colorHex = Consts.GameColor.values()[row].getHexValue();
             for (int f = 0; f < fieldCount; f++) {
-                GuiTextField field = new GuiTextField(this.fontRendererObj, fieldX[f], rowY, getFieldWidth(f), 12);
+                GuiTextField field = new GuiTextField(0, this.fontRenderer, fieldX[f], rowY, getFieldWidth(f), 12);
                 field.setTextColor(colorHex);
                 String initial = getInitialFieldText(row, f);
                 field.setText(initial != null ? initial : "");
@@ -106,8 +106,8 @@ public abstract class GuiBundledRowScreen extends GuiScreen {
 
     public void drawScreen(final int mouseX, final int mouseY, final float partialTicks) {
         if (!this.mc.gameSettings.forceUnicodeFont) {
-            this.fontRendererObj.setUnicodeFlag(true);
-            this.fontRendererObj.setBidiFlag(true);
+            this.fontRenderer.setUnicodeFlag(true);
+            this.fontRenderer.setBidiFlag(true);
         }
         this.drawDefaultBackground();
         this.drawHorizontalLine(0, this.width, this.height / 32 * 4 + 4, new Color(255, 255, 255, 128).getRGB());
@@ -119,11 +119,11 @@ public abstract class GuiBundledRowScreen extends GuiScreen {
             int colorHex = Consts.GameColor.values()[row].getHexValue();
 
             this.drawRect(swatchX, rowY + 2, swatchX + SWATCH_SIZE, rowY + 2 + SWATCH_SIZE, 0xFF000000 | colorHex);
-            this.fontRendererObj.drawStringWithShadow(I18n.format(Consts.GameColor.values()[row].getLangKey()), colorNameX, rowY, colorHex);
+            this.fontRenderer.drawStringWithShadow(I18n.format(Consts.GameColor.values()[row].getLangKey()), colorNameX, rowY, colorHex);
 
             for (int f = 0; f < fieldCount; f++) {
                 if (fieldLabels[f] != null) {
-                    this.fontRendererObj.drawStringWithShadow(fieldLabels[f], labelX[f], rowY, colorHex);
+                    this.fontRenderer.drawStringWithShadow(fieldLabels[f], labelX[f], rowY, colorHex);
                 }
                 rowFields[row][f].drawTextBox();
             }
@@ -140,19 +140,19 @@ public abstract class GuiBundledRowScreen extends GuiScreen {
         int startY = firstRowY + ROWS * ROW_HEIGHT + 40;
 
         for (int i = 0; i < lines.length; i++) {
-            int lineWidth = this.fontRendererObj.getStringWidth(lines[i]);
-            this.fontRendererObj.drawStringWithShadow(lines[i], this.width / 2 - lineWidth / 2, startY + i * lineHeight, 0xAAAAAA);
+            int lineWidth = this.fontRenderer.getStringWidth(lines[i]);
+            this.fontRenderer.drawStringWithShadow(lines[i], this.width / 2 - lineWidth / 2, startY + i * lineHeight, 0xAAAAAA);
         }
     }
 
-    protected void actionPerformed(final GuiButton button) {
+    protected void actionPerformed(final GuiButton button) throws java.io.IOException {
         if (button.id == 0) {
             this.thisTileE.markDirty();
             this.mc.displayGuiScreen(null);
         }
     }
 
-    protected void mouseClicked(final int x, final int y, final int buttonClicked) {
+    protected void mouseClicked(final int x, final int y, final int buttonClicked) throws java.io.IOException {
         this.controllerNameField.mouseClicked(x, y, buttonClicked);
 
         for (GuiTextField[] row : rowFields) {
@@ -164,7 +164,7 @@ public abstract class GuiBundledRowScreen extends GuiScreen {
         super.mouseClicked(x, y, buttonClicked);
     }
 
-    protected void keyTyped(final char character, final int code) {
+    protected void keyTyped(final char character, final int code) throws java.io.IOException {
         if (this.controllerNameField.getText().length() <= NAME_FIELD_MAX_LENGTH || code == 14) {
             this.controllerNameField.textboxKeyTyped(character, code);
         }
@@ -201,10 +201,10 @@ public abstract class GuiBundledRowScreen extends GuiScreen {
 
         Keyboard.enableRepeatEvents(false);
         if (!this.mc.gameSettings.forceUnicodeFont) {
-            this.fontRendererObj.setUnicodeFlag(false);
-            this.fontRendererObj.setBidiFlag(false);
+            this.fontRenderer.setUnicodeFlag(false);
+            this.fontRenderer.setBidiFlag(false);
         }
-        Network.updateControllers(this.thisTileE);
+        Network.update(this.thisTileE);
     }
 
     public boolean doesGuiPauseGame() {

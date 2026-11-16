@@ -1,32 +1,23 @@
 package SCIntegrations.core;
 
-import cpw.mods.fml.common.Loader;
+import net.minecraftforge.fml.common.Loader;
 
-public class Mods {
+/** The mods SignalCraft is integrated with; an integration is only registered when its mod is present. */
+public enum Mods {
+    PROJECT_RED(Mods.PROJECT_RED_ID),
+    OPEN_COMPUTERS(Mods.OPEN_COMPUTERS_ID);
 
-    //Mods used for integration
-    public enum ModsEnum {
-        ProjectRed("ProjRed|Core"),
-        OpenComputers("OpenComputers");
+    // compile-time constants, also used in @Optional annotations
+    public static final String PROJECT_RED_ID = "projectred-core";
+    public static final String OPEN_COMPUTERS_ID = "opencomputers";
 
-        public final String modId;
+    public final String modId;
 
-        ModsEnum(String modId) {
-            this.modId = modId;
-        }
+    Mods(String modId) {
+        this.modId = modId;
     }
 
-
-    public static boolean isLoaded(ModsEnum mod) {
-        return Loader.isModLoaded(mod.modId);
-    }
-
-    public static boolean integrationCreativeTabNeeded(){
-        for (ModsEnum value : ModsEnum.values()) {
-            if (isLoaded(value)) {
-                return true;
-            }
-        }
-        return false;
+    public boolean isLoaded() {
+        return Loader.isModLoaded(this.modId);
     }
 }

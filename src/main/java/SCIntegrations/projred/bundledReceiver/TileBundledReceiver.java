@@ -2,24 +2,29 @@ package SCIntegrations.projred.bundledReceiver;
 
 import SCIntegrations.SCIntegrations;
 import SCIntegrations.core.GuiConsts;
-import cpw.mods.fml.common.Optional;
+import SCIntegrations.core.INeighborAware;
+import SCIntegrations.core.Mods;
+import SCIntegrations.core.NameLists;
+import SCIntegrations.projred.BundledInput;
+import SCIntegrations.projred.INamedChannels;
 import mrtjp.projectred.api.IBundledTile;
 import net.minecraft.nbt.NBTTagCompound;
-import net.minecraft.nbt.NBTTagList;
-import net.minecraft.nbt.NBTTagString;
 import net.minecraft.util.ResourceLocation;
+import net.minecraftforge.fml.common.Optional;
 import signalcraft.entities.controllers.TileController;
 import signalcraft.entities.controllers.TileReceiver;
 import signalcraft.entities.controllers.signals.ISignalReceiver;
 import signalcraft.signalUtils.SignalState;
 
-@Optional.Interface(iface = "mrtjp.projectred.api.IBundledTile", modid = "ProjRed|Core", striprefs = true)
-public class TileBundledReceiver extends TileReceiver implements ISignalReceiver, IBundledTile {
+/** Outputs, on each wire colour, whether the state it was last set to is one of the states listed for that colour. */
+@Optional.Interface(iface = "mrtjp.projectred.api.IBundledTile", modid = Mods.PROJECT_RED_ID, striprefs = true)
+public class TileBundledReceiver extends TileReceiver implements ISignalReceiver, IBundledTile, INeighborAware, INamedChannels {
 
-    private byte[] outputSignal = new byte[16];
-    private String[] signalStatesText = new String[16];
-    private SignalState currentState = SignalState.STUJ;
     private static final ResourceLocation TEXTURE = new ResourceLocation(SCIntegrations.MOD_ID + ":textures/models/controllers/receiver_signals_bundled.png");
+
+    private byte[] outputSignal = new byte[BundledInput.CHANNELS];
+    private String[] signalStatesText = new String[BundledInput.CHANNELS];
+    private SignalState currentState = SignalState.STUJ;
 
     public TileBundledReceiver() {
         super(TEXTURE);
@@ -27,47 +32,36 @@ public class TileBundledReceiver extends TileReceiver implements ISignalReceiver
         this.setName("Receiver");
     }
 
+    @Override
     public void onNeighborUpdate() {
         // re-broadcast the current output so a newly (dis)connected bundled cable re-reads it
         notifyNeighbors();
     }
 
-    public String[] getSignalStatesText() {
+    @Override
+    public String[] getChannelNames() {
         return signalStatesText;
     }
 
-    public void setSignalStatesText(String[] states) {
-        if (states.length == 16) {
+    @Override
+    public void setChannelNames(String[] states) {
+        if (states.length == BundledInput.CHANNELS) {
             this.signalStatesText = states;
         }
     }
 
     private boolean channelMatchesCurrentState(int channel) {
-        String csv = signalStatesText[channel];
-        if (csv == null || csv.trim().isEmpty()) return false;
-
-        for (String token : csv.split(",")) {
-            String trimmed = token.trim();
-            if (!trimmed.isEmpty() && SignalState.contains(trimmed) && SignalState.fromString(trimmed) == currentState) {
+        for (String state : NameLists.parse(signalStatesText[channel])) {
+            if (SignalState.contains(state) && SignalState.fromString(state) == currentState) {
                 return true;
             }
         }
         return false;
     }
 
-    private void updateOutputSignal() {
-        byte[] output = new byte[16];
-        for (int i = 0; i < 16; i++) {
-            if (channelMatchesCurrentState(i)) {
-                output[i] = (byte) 255;
-            }
-        }
-        this.outputSignal = output;
-    }
-
     private void notifyNeighbors() {
-        if (worldObj != null && !worldObj.isRemote) {
-            worldObj.notifyBlocksOfNeighborChange(xCoord, yCoord, zCoord, getBlockType());
+        if (world != null && !world.isRemote) {
+            world.notifyNeighborsOfStateChange(pos, getBlockType(), false);
             markDirty();
         }
     }
@@ -75,7 +69,13 @@ public class TileBundledReceiver extends TileReceiver implements ISignalReceiver
     @Override
     public void setState(SignalState state) {
         this.currentState = state;
-        updateOutputSignal();
+        final byte[] output = new byte[BundledInput.CHANNELS];
+        for (int i = 0; i < output.length; i++) {
+            if (channelMatchesCurrentState(i)) {
+                output[i] = (byte) 255;
+            }
+        }
+        this.outputSignal = output;
         notifyNeighbors();
     }
 
@@ -95,13 +95,13 @@ public class TileBundledReceiver extends TileReceiver implements ISignalReceiver
     }
 
     @Override
-    @Optional.Method(modid = "ProjRed|Core")
+    @Optional.Method(modid = Mods.PROJECT_RED_ID)
     public boolean canConnectBundled(int side) {
         return true;
     }
 
     @Override
-    @Optional.Method(modid = "ProjRed|Core")
+    @Optional.Method(modid = Mods.PROJECT_RED_ID)
     public byte[] getBundledSignal(int side) {
         return outputSignal.clone();
     }
@@ -112,45 +112,21 @@ public class TileBundledReceiver extends TileReceiver implements ISignalReceiver
     }
 
     @Override
-    public void writeToNBT(NBTTagCompound tag) {
+    public NBTTagCompound writeToNBT(NBTTagCompound tag) {
         super.writeToNBT(tag);
-        tag.setString("Name", this.getName());
-
-        NBTTagList statesList = new NBTTagList();
-        for (String text : signalStatesText) {
-            statesList.appendTag(new NBTTagString(text == null ? "" : text));
-        }
-        tag.setTag("signalStatesText", statesList);
-
+        NameLists.write(tag, "signalStatesText", signalStatesText);
         tag.setByteArray("outputSignal", outputSignal);
         tag.setInteger("currentState", currentState.ordinal());
+        return tag;
     }
 
     @Override
     public void readFromNBT(NBTTagCompound tag) {
         super.readFromNBT(tag);
-        this.setName(tag.getString("Name"));
-        if (tag.hasKey("signalStatesText")) {
-            NBTTagList statesList = tag.getTagList("signalStatesText", 8); // 8 = NBTTagString id
-            for (int i = 0; i < statesList.tagCount() && i < 16; i++) {
-                signalStatesText[i] = statesList.getStringTagAt(i);
-            }
-        } else if (tag.hasKey("signalStates")) {
-            // migrate the old single-state-per-channel int[] format so existing saves keep their configuration
-            int[] stored = tag.getIntArray("signalStates");
-            if (stored != null) {
-                for (int i = 0; i < stored.length && i < 16; i++) {
-                    if (stored[i] != 0) {
-                        signalStatesText[i] = SignalState.fromInteger(stored[i]).StateToString();
-                    }
-                }
-            }
-        }
-        if (tag.hasKey("outputSignal")) {
-            byte[] stored = tag.getByteArray("outputSignal");
-            if (stored != null && stored.length == 16) {
-                System.arraycopy(stored, 0, outputSignal, 0, 16);
-            }
+        NameLists.read(tag, "signalStatesText", signalStatesText);
+        final byte[] stored = tag.getByteArray("outputSignal");
+        if (stored.length == BundledInput.CHANNELS) {
+            outputSignal = stored;
         }
         if (tag.hasKey("currentState")) {
             currentState = SignalState.fromInteger(tag.getInteger("currentState"));
