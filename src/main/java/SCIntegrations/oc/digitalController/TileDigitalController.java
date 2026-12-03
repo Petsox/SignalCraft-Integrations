@@ -19,9 +19,13 @@ import signalcraft.signalUtils.Consts;
 import signalcraft.signalUtils.SignalState;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 @Optional.InterfaceList({
         @Optional.Interface(iface = "li.cil.oc.api.network.SimpleComponent", modid = "OpenComputers", striprefs = true),
@@ -61,40 +65,129 @@ public class TileDigitalController extends TileController implements ILightSigna
     }
 
     // Computer stuff //
+    //
+    // Several receivers may share one signal name: the receiver under the signal itself and receivers that only
+    // mirror it somewhere else, e.g. a Bundled Receiver driving a bundled cable. TileController.getReceiverByName
+    // returns just one of them (whichever the pairing map yields first), so a mirror could hide the real signal:
+    // its full set of states was offered instead of the signal's own and getState found no signal above it. Every
+    // call below therefore works with all receivers of the name: states and validity come from the receivers that
+    // have a signal above them, setState goes to all of them.
 
-    private Object[] getState(String name) {
-        TileReceiver receiver = this.getReceiverByName(name);
-        String state = "";
-        if (receiver != null) {
-            for (int i = 1; i <= 10; ++i) {
-                final TileEntity tileE = worldObj.getTileEntity(receiver.xCoord, receiver.yCoord + i, receiver.zCoord);
-                if (tileE instanceof ISignal) {
-                    state = ((ISignal) tileE).getState().StateToString();
-                }
+    /** The signal standing above the receiver (up to 10 blocks), or null for a receiver without one (a mirror). */
+    private ISignal signalAbove(TileReceiver receiver) {
+        for (int i = 1; i <= 10; ++i) {
+            final TileEntity tileE = worldObj.getTileEntity(receiver.xCoord, receiver.yCoord + i, receiver.zCoord);
+            if (tileE instanceof ISignal) {
+                return (ISignal) tileE;
             }
         }
-        return new Object[]{state};
+        return null;
+    }
+
+    /** Every paired receiver with the name. */
+    private List<TileReceiver> receiversByName(String name) {
+        List<TileReceiver> list = new ArrayList<>();
+        for (TileReceiver receiver : this.getReceivers()) {
+            if (receiver != null && name != null && name.equals(receiver.getName())) {
+                list.add(receiver);
+            }
+        }
+        return list;
+    }
+
+    /** The receivers of the name with a signal above them: the signal itself decides what can be shown. */
+    private List<ISignalReceiver> signalReceivers(List<TileReceiver> receivers) {
+        List<ISignalReceiver> list = new ArrayList<>();
+        for (TileReceiver receiver : receivers) {
+            if (receiver instanceof ISignalReceiver && signalAbove(receiver) != null) {
+                list.add((ISignalReceiver) receiver);
+            }
+        }
+        return list;
+    }
+
+    /**
+     * States the signal can show: the states every receiver with a signal above it accepts (in the order of the
+     * first one), or, when no receiver of the name has a signal, the states of the first mirror. Null = no receiver.
+     */
+    private List<SignalState> validStates(List<TileReceiver> receivers) {
+        List<ISignalReceiver> signals = signalReceivers(receivers);
+        if (signals.isEmpty()) {
+            for (TileReceiver receiver : receivers) {
+                if (receiver instanceof ISignalReceiver) {
+                    return new ArrayList<>(Arrays.asList(((ISignalReceiver) receiver).getValidStatesForSignal()));
+                }
+            }
+            return null;
+        }
+        List<SignalState> valid = new ArrayList<>(Arrays.asList(signals.get(0).getValidStatesForSignal()));
+        for (int i = 1; i < signals.size(); i++) {
+            valid.retainAll(Arrays.asList(signals.get(i).getValidStatesForSignal()));
+        }
+        return valid;
+    }
+
+    /** Mirrors of the name follow its signal: they get the state the signal actually shows. */
+    private void syncMirrors(List<TileReceiver> receivers) {
+        ISignal shown = null;
+        for (TileReceiver receiver : receivers) {
+            if (receiver instanceof ISignalReceiver && (shown = signalAbove(receiver)) != null) break;
+        }
+        if (shown == null) return;
+        for (TileReceiver receiver : receivers) {
+            if (receiver instanceof ISignalReceiver && signalAbove(receiver) == null) {
+                ((ISignalReceiver) receiver).setState(shown.getState());
+            }
+        }
+    }
+
+    private Object[] getState(String name) {
+        List<TileReceiver> receivers = receiversByName(name);
+        for (TileReceiver receiver : receivers) {
+            ISignal signal = signalAbove(receiver);
+            if (signal != null) {
+                return new Object[]{signal.getState().StateToString()};
+            }
+        }
+        // only mirrors (e.g. a Bundled Receiver alone): the state it was given
+        for (TileReceiver receiver : receivers) {
+            if (receiver instanceof ISignalReceiver) {
+                return new Object[]{((ISignalReceiver) receiver).getStateOnSignal().StateToString()};
+            }
+        }
+        return new Object[]{""};
     }
 
     private Object[] setState(String name, String state) {
         if (SignalState.contains(state)) {
-            TileReceiver receiver = this.getReceiverByName(name);
-            if (receiver instanceof ISignalReceiver) {
-                ((ISignalReceiver) receiver).setState(SignalState.fromString(state));
-                return new Object[]{true};
+            SignalState wanted = SignalState.fromString(state);
+            List<TileReceiver> receivers = receiversByName(name);
+            List<SignalState> valid = validStates(receivers);
+            // a state the signal cannot show is not sent to its mirrors either, so they never disagree with it
+            if (valid == null || !valid.contains(wanted)) {
+                return new Object[]{false};
             }
-            return new Object[]{false};
+            for (TileReceiver receiver : receivers) {
+                if (receiver instanceof ISignalReceiver) {
+                    ((ISignalReceiver) receiver).setState(wanted);
+                }
+            }
+            return new Object[]{true};
         }
         throw new IllegalArgumentException("invalid state: " + state);
     }
 
     private Object[] setEveryState(String state) {
         if (SignalState.contains(state)) {
+            Set<String> names = new LinkedHashSet<>();
             for (TileReceiver receiver : this.getReceivers()) {
                 if (receiver instanceof ISignalReceiver) {
                     ((ISignalReceiver) receiver).setState(SignalState.fromString(state));
+                    names.add(receiver.getName());
                 }
             }
+            // a signal that cannot show the state kept its own: its mirrors follow it
+            for (String name : names) syncMirrors(receiversByName(name));
             return new Object[]{true};
         }
         throw new IllegalArgumentException("invalid state" + state);
@@ -102,35 +195,42 @@ public class TileDigitalController extends TileController implements ILightSigna
 
     private Object[] setMostRestrictiveOnAll() {
         boolean any = false;
+        Set<String> names = new LinkedHashSet<>();
         for (TileReceiver receiver : this.getReceivers()) {
             if (receiver instanceof ISignalReceiver) {
                 ((ISignalReceiver) receiver).setStateToSignalsMostRestrictive();
+                names.add(receiver.getName());
                 any = true;
             }
         }
+        // the most restrictive state of a mirror (Stuj) need not be the signal's (e.g. StujPosunZak)
+        for (String name : names) syncMirrors(receiversByName(name));
         return new Object[]{any};
     }
 
     private Object[] getSpeedSignText(String name) {
-        TileReceiver receiver = this.getReceiverByName(name);
-        if (receiver != null) {
-            for (int i = 1; i <= 10; ++i) {
-                final TileEntity tileE = worldObj.getTileEntity(receiver.xCoord, receiver.yCoord + i, receiver.zCoord);
-                if (tileE instanceof TileLightSignal) {
-                    Consts.SpeedSignText speedSignText = ((TileLightSignal) tileE).getSpeedSignText();
-                    return new Object[]{speedSignText != Consts.SpeedSignText.NO_SIGN, speedSignText.toString()};
-                }
+        for (TileReceiver receiver : receiversByName(name)) {
+            ISignal signal = signalAbove(receiver);
+            if (signal instanceof TileLightSignal) {
+                Consts.SpeedSignText speedSignText = ((TileLightSignal) signal).getSpeedSignText();
+                return new Object[]{speedSignText != Consts.SpeedSignText.NO_SIGN, speedSignText.toString()};
             }
         }
         return new Object[]{false};
     }
 
     private Object[] getValidStatesForSignal(String name) {
-        TileReceiver receiver = this.getReceiverByName(name);
-        if (receiver instanceof ISignalReceiver) {
-            return new Object[]{((ISignalReceiver) receiver).getValidStatesForSignal()};
+        List<SignalState> valid = validStates(receiversByName(name));
+        if (valid == null) {
+            return new Object[]{aspectMap};
         }
-        return new Object[]{aspectMap};
+        // the names setState and getState use ("OdNavDovJizdu"); a SignalState itself would reach Lua through its
+        // generic toString() ("Odnavdovjizdu", "Pn")
+        String[] names = new String[valid.size()];
+        for (int i = 0; i < names.length; i++) {
+            names[i] = valid.get(i).StateToString();
+        }
+        return new Object[]{names};
     }
 
     private Object[] getControllerName() {
@@ -142,13 +242,14 @@ public class TileDigitalController extends TileController implements ILightSigna
     }
 
     private Object[] getSignalNames() {
-        ArrayList<String> list = new ArrayList<>();
+        // a signal with mirrors (receivers of the same name) is listed once
+        Set<String> names = new LinkedHashSet<>();
         for (TileReceiver receiver : this.getReceivers()) {
-            if (receiver.getName() != null) {
-                list.add(receiver.getName());
+            if (receiver != null && receiver.getName() != null) {
+                names.add(receiver.getName());
             }
         }
-        return new Object[]{list};
+        return new Object[]{new ArrayList<>(names)};
     }
 
     private static LinkedHashMap<Object, Object> aspectMap;
