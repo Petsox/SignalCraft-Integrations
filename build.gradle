@@ -40,6 +40,16 @@ tasks.withType(JavaCompile) {
 	options.encoding = 'UTF-8'
 }
 
+processResources {
+    // ensure this task re-runs when the version changes
+    inputs.property "version", project.version
+
+    // replace ${version} in mcmod.info with the version from gradle.properties
+    filesMatching('mcmod.info') {
+        expand 'version': project.version
+    }
+}
+
 repositories {
     flatDir {
         dirs "lib"
