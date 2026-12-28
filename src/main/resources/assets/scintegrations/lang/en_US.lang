@@ -38,6 +38,10 @@ gui.item.digitalUnivController.use=Driven by a computer it controls Universal Re
 
 gui.item.digitalCrossingController.use=Driven by a computer it controls Crossing Barriers.
 
+gui.item.digitalDetector.use=Track circuits for a computer, the same as those of the RZZ desk.
+gui.item.digitalDetector.use2=Open its window with the wrench: paste the station file, find the track circuits.
+gui.item.digitalDetector.use3=Edit the circuits with the track circuit tool (Shift + right click on the block).
+
 gui.item.bundledActivated=Activated by Bundled Cable.
 gui.item.outputsBundled=Outputs signal to Bundled Cable.
 gui.item.computerActivated=Use OpenComputers computer to control this.
@@ -50,6 +54,7 @@ tile.BundledCrossingController.name=Bundled Crossing Controller
 tile.DigitalController.name=Digital Controller
 tile.DigitalUniversalController.name=Digital Universal Controller
 tile.DigitalCrossingController.name=Digital Crossing Controller
+tile.DigitalDetector.name=Digital Detector
 
 color.white=White
 color.orange=Orange

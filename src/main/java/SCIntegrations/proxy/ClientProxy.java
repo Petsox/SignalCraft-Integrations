@@ -5,6 +5,7 @@ import SCIntegrations.core.Integration;
 import SCIntegrations.core.Mods;
 import SCIntegrations.oc.digitalController.TileDigitalController;
 import SCIntegrations.oc.digitalCrossController.TileDigitalCrossingController;
+import SCIntegrations.oc.digitalDetector.TileDigitalDetector;
 import SCIntegrations.oc.digitalUnivController.TileDigitalUniversalController;
 import SCIntegrations.projred.bundledAdvController.GuiBundledAdvancedController;
 import SCIntegrations.projred.bundledAdvController.TileBundledAdvancedController;
@@ -93,6 +94,9 @@ public class ClientProxy extends CommonProxy {
 
             ClientRegistry.bindTileEntitySpecialRenderer(TileDigitalCrossingController.class, new TileControllerRenderer(new TileDigitalCrossingController()));
             MinecraftForgeClient.registerItemRenderer(Item.getItemFromBlock(Integration.getDigitalCrossingController()), new ControllerItemRenderer(new TileDigitalCrossingController()));
+
+            ClientRegistry.bindTileEntitySpecialRenderer(TileDigitalDetector.class, new TileControllerRenderer(new TileDigitalDetector()));
+            MinecraftForgeClient.registerItemRenderer(Item.getItemFromBlock(Integration.getDigitalDetector()), new ControllerItemRenderer(new TileDigitalDetector()));
         }
     }
 }

@@ -6,6 +6,9 @@ import SCIntegrations.oc.digitalController.TileDigitalController;
 import SCIntegrations.oc.digitalCrossController.BlockDigitalCrossingController;
 import SCIntegrations.oc.digitalCrossController.ItemBlockDigitalCrossingController;
 import SCIntegrations.oc.digitalCrossController.TileDigitalCrossingController;
+import SCIntegrations.oc.digitalDetector.BlockDigitalDetector;
+import SCIntegrations.oc.digitalDetector.ItemBlockDigitalDetector;
+import SCIntegrations.oc.digitalDetector.TileDigitalDetector;
 import SCIntegrations.oc.digitalUnivController.BlockDigitalUniversalController;
 import SCIntegrations.oc.digitalUnivController.ItemBlockDigitalUniversalController;
 import SCIntegrations.oc.digitalUnivController.TileDigitalUniversalController;
@@ -36,6 +39,7 @@ public class Integration {
     private static BlockDigitalController digitalController;
     private static BlockDigitalUniversalController digitalUniversalController;
     private static BlockDigitalCrossingController digitalCrossingController;
+    private static BlockDigitalDetector digitalDetector;
 
     public static void registerIntegrations() {
 
@@ -81,6 +85,11 @@ public class Integration {
             GameRegistry.registerTileEntity(TileDigitalCrossingController.class, "DigitalCrossingController");
             digitalCrossingController = new BlockDigitalCrossingController("DigitalCrossingController");
             GameRegistry.registerBlock(digitalCrossingController, ItemBlockDigitalCrossingController.class, digitalCrossingController.getUnlocalizedName());
+
+            //Digital Detector (track circuits)
+            GameRegistry.registerTileEntity(TileDigitalDetector.class, "DigitalDetector");
+            digitalDetector = new BlockDigitalDetector("DigitalDetector");
+            GameRegistry.registerBlock(digitalDetector, ItemBlockDigitalDetector.class, digitalDetector.getUnlocalizedName());
         }
     }
 
@@ -114,5 +123,9 @@ public class Integration {
 
     public static BlockDigitalCrossingController getDigitalCrossingController() {
         return digitalCrossingController;
+    }
+
+    public static BlockDigitalDetector getDigitalDetector() {
+        return digitalDetector;
     }
 }
