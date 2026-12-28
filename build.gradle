@@ -36,6 +36,18 @@ minecraft {
     runDir = "run"
 }
 
+// Two files: SignalCraft-Integrations-<version>-dev.jar for the development environment, SignalCraft-Integrations-<version>.jar
+// for players. By default both tasks write to the same file, so runClient (it runs only jar) used to put the dev jar in place of
+// the finished one.
+jar {
+    archiveClassifier.set('dev')
+}
+reobf.obfOutput.all { artifact ->
+    // (needed to find the inherited Minecraft methods; ForgeGradle leaves it empty once the file is set)
+    artifact.classpath = sourceSets.main.compileClasspath
+    artifact.file = layout.buildDirectory.file("libs/${base.archivesName.get()}-${project.version}.jar").get().asFile
+}
+
 tasks.withType(JavaCompile) {
 	options.encoding = 'UTF-8'
 }
