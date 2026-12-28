@@ -35,7 +35,7 @@ minecraft {
         extraRunJvmArguments.add('-Dsignalcraft.smoketest=true')
         extraRunJvmArguments.add('-Dsignalcraft.smoketest.guis=scintegrations:bundled_controller,scintegrations:bundled_advanced_controller,'
                 + 'scintegrations:bundled_receiver,scintegrations:bundled_universal_controller,scintegrations:bundled_crossing_controller,'
-                + 'scintegrations:digital_controller')
+                + 'scintegrations:digital_controller,scintegrations:digital_detector')
     }
 
     username.set(project.hasProperty('mcUsername') ? project.mcUsername.toString() : 'Developer')

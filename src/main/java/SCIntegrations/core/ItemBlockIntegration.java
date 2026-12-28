@@ -22,9 +22,15 @@ public class ItemBlockIntegration extends SCItemBlock {
     @Override
     @SideOnly(Side.CLIENT)
     public void addInformation(ItemStack itemStack, World world, List<String> list, ITooltipFlag flag) {
-        list.add(TextFormatting.BOLD + I18n.format("gui.item." + this.integration.useKey + ".use"));
+        final String use = "gui.item." + this.integration.useKey + ".use";
+        list.add(TextFormatting.BOLD + I18n.format(use));
+        for (int line = 2; I18n.hasKey(use + line); line++) {
+            list.add(I18n.format(use + line));
+        }
         list.add(I18n.format("gui.item." + this.integration.activationKey));
-        list.add(TextFormatting.RED + I18n.format("gui.item.pairWith") + " "
-                + I18n.format("tile." + this.integration.pairWith + ".name") + " " + I18n.format("gui.item.anyKind"));
+        if (this.integration.pairWith != null) {
+            list.add(TextFormatting.RED + I18n.format("gui.item.pairWith") + " "
+                    + I18n.format("tile." + this.integration.pairWith + ".name") + " " + I18n.format("gui.item.anyKind"));
+        }
     }
 }

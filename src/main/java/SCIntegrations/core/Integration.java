@@ -3,6 +3,8 @@ package SCIntegrations.core;
 import SCIntegrations.SCIntegrations;
 import SCIntegrations.oc.digitalController.TileDigitalController;
 import SCIntegrations.oc.digitalCrossController.TileDigitalCrossingController;
+import SCIntegrations.oc.digitalDetector.BlockDigitalDetector;
+import SCIntegrations.oc.digitalDetector.TileDigitalDetector;
 import SCIntegrations.oc.digitalUnivController.TileDigitalUniversalController;
 import SCIntegrations.projred.bundledAdvController.TileBundledAdvancedController;
 import SCIntegrations.projred.bundledController.TileBundledController;
@@ -39,13 +41,21 @@ public enum Integration {
     DIGITAL_UNIVERSAL_CONTROLLER(Mods.OPEN_COMPUTERS, "DigitalUniversalController", TileDigitalUniversalController::new,
             "digitalUnivController", "computerActivated", "UniversalRece", true),
     DIGITAL_CROSSING_CONTROLLER(Mods.OPEN_COMPUTERS, "DigitalCrossingController", TileDigitalCrossingController::new,
-            "digitalCrossingController", "computerActivated", "CrossRece", false);
+            "digitalCrossingController", "computerActivated", "CrossRece", false),
+    /** Track circuits; has the window of the RZZ desk. */
+    DIGITAL_DETECTOR(Mods.OPEN_COMPUTERS, "DigitalDetector", TileDigitalDetector::new,
+            "digitalDetector", "computerActivated", null, false) {
+        @Override
+        protected Block createBlock() {
+            return new BlockDigitalDetector(this);
+        }
+    };
 
     public final Mods mod;
     /** Translation key of the block ("tile.&lt;name&gt;.name"). */
     public final String name;
     public final Supplier<TileContReceBase> tileFactory;
-    /** Tooltip: "gui.item.&lt;useKey&gt;.use", "gui.item.&lt;activationKey&gt;" and the receiver block to pair with. */
+    /** Tooltip: "gui.item.&lt;useKey&gt;.use", "gui.item.&lt;activationKey&gt;" and the receiver block to pair with (null: none in particular). */
     public final String useKey;
     public final String activationKey;
     public final String pairWith;
@@ -72,9 +82,13 @@ public enum Integration {
     /** The block, created on first use; only call for {@link #active()} entries. */
     public Block block() {
         if (this.block == null) {
-            this.block = new BlockIntegration(this).setRegistryName(this.id());
+            this.block = this.createBlock().setRegistryName(this.id());
         }
         return this.block;
+    }
+
+    protected Block createBlock() {
+        return new BlockIntegration(this);
     }
 
     /** The entries whose mod is installed. */

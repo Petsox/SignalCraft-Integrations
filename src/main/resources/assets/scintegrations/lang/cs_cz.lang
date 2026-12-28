@@ -38,6 +38,10 @@ gui.item.digitalUnivController.use=Řízeno počítačem ovládá univerzální 
 
 gui.item.digitalCrossingController.use=Řízeno počítačem ovládá příjmače přejezdu.
 
+gui.item.digitalDetector.use=Kolejové obvody pro počítač, stejné jako u stolu RZZ.
+gui.item.digitalDetector.use2=Klíčem otevři okno: vlož soubor stanice a vyhledej kolejové obvody.
+gui.item.digitalDetector.use3=Obvody upravíš nástrojem na kolejové obvody (Shift + pravé tlačítko na blok).
+
 gui.item.bundledActivated=Aktivováno svazkovým kabelem.
 gui.item.outputsBundled=Vysílá signál do svazkového kabelu.
 gui.item.computerActivated=K ovládání použij počítač z modu OpenComputers.
@@ -50,6 +54,7 @@ tile.BundledCrossingController.name=Svazkový ovladač přejezdu
 tile.DigitalController.name=Digitální ovladač
 tile.DigitalUniversalController.name=Digitální univerzální ovladač
 tile.DigitalCrossingController.name=Digitální ovladač přejezdů
+tile.DigitalDetector.name=Digitální detektor
 
 color.white=Bílá
 color.orange=Oranžová

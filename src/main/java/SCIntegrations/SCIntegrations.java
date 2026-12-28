@@ -11,7 +11,7 @@ import net.minecraftforge.fml.common.event.FMLPreInitializationEvent;
 import signalcraft.SignalCraft;
 
 @Mod(modid = SCIntegrations.MOD_ID, name = SCIntegrations.name, acceptedMinecraftVersions = "[1.12.2]",
-        dependencies = "required-after:signalcraft;after:projectred-core;after:opencomputers")
+        dependencies = "required-after:signalcraft@[1.12.2-1.5,);after:projectred-core;after:opencomputers")
 public class SCIntegrations {
     public static final String name = "SignalCraft-Integrations";
     public static final String MOD_ID = "scintegrations";
